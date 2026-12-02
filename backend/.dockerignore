@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+**/uploads/
+**/keys/
+**/*.db
+**/*.user
+ChoppBook.Tests/

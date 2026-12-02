@@ -1,0 +1,31 @@
+# Segredos e configuração local
+.env
+*.env.local
+appsettings.*.local.json
+**/Properties/*.user
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# Dados locais da API
+uploads/
+keys/
+*.db
+*.db-shm
+*.db-wal
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/

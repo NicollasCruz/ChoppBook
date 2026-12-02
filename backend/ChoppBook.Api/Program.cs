@@ -1,0 +1,191 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using ChoppBook.Api.Infrastructure;
+using ChoppBook.Application;
+using ChoppBook.Application.Common;
+using ChoppBook.Infrastructure;
+using ChoppBook.Infrastructure.Persistence;
+using ChoppBook.Infrastructure.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(config);
+
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        o.InvalidModelStateResponseFactory = context =>
+        {
+            var problem = new ValidationProblemDetails(context.ModelState)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Dados inválidos. Verifique os campos informados."
+            };
+            problem.Extensions["code"] = "validation_error";
+            return new BadRequestObjectResult(problem);
+        };
+    });
+
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddHealthChecks();
+
+builder.Services.AddSignalR()
+    .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSingleton<ISelectionNotifier, SignalRSelectionNotifier>();
+
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+
+// ---------------------------------------------------------------- Autenticação JWT
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
+    {
+        var jwt = jwtOptions.Value;
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Secret)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = JwtRegisteredClaimNames.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+        options.Events = new JwtBearerEvents
+        {
+            // O SignalR envia o token pela query string ao abrir o WebSocket.
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                    context.Token = token;
+                return Task.CompletedTask;
+            },
+            // Usuário desativado perde o acesso imediatamente; o perfil vem sempre do banco.
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var user = Guid.TryParse(userId, out var id)
+                    ? await db.Users.AsNoTracking().Where(u => u.Id == id)
+                        .Select(u => new { u.IsActive, u.Role }).FirstOrDefaultAsync()
+                    : null;
+
+                if (user is null || !user.IsActive)
+                {
+                    context.Fail("Usuário inativo.");
+                    return;
+                }
+
+                var identity = (ClaimsIdentity)context.Principal!.Identity!;
+                foreach (var claim in identity.FindAll(ClaimTypes.Role).ToList()) identity.RemoveClaim(claim);
+                identity.AddClaim(new Claim(ClaimTypes.Role, user.Role.ToString()));
+            }
+        };
+    });
+builder.Services.AddAuthorization();
+
+// ---------------------------------------------------------------- Rate limiting (autenticação)
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = config.GetValue("RateLimiting:AuthPermitLimit", 20),
+            Window = TimeSpan.FromMinutes(1)
+        }));
+});
+
+var allowedOrigins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
+// Atrás do proxy reverso (nginx no Docker Compose), o IP real do cliente vem em X-Forwarded-For.
+// Só confie nesses cabeçalhos quando a API não estiver exposta diretamente.
+var trustForwardedHeaders = config.GetValue("ReverseProxy:TrustForwardedHeaders", false);
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+
+var app = builder.Build();
+
+// ---------------------------------------------------------------- Banco de dados
+if (config.GetValue("Database:MigrateOnStartup", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (ChoppBook.Infrastructure.DependencyInjection.IsSqlite(config))
+        await db.Database.EnsureCreatedAsync();
+    else
+        await db.Database.MigrateAsync();
+
+    if (config.GetValue("Seed:Enabled", false))
+        await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync(config["Seed:DemoPassword"]);
+}
+
+// ---------------------------------------------------------------- Pipeline
+if (trustForwardedHeaders) app.UseForwardedHeaders();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
+
+var uploadsPath = Path.GetFullPath(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value.UploadsPath);
+Directory.CreateDirectory(uploadsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
+
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (config.GetValue("OpenApi:Enabled", true))
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(o => o.WithTitle("ChoppBook API"));
+}
+
+app.MapControllers();
+app.MapHub<SelectionHub>(SelectionHub.Path);
+app.MapHealthChecks("/health");
+
+app.Run();
+
+public partial class Program;
