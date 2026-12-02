@@ -21,6 +21,11 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
+// Hospedagem no Render: usa a URL pública do serviço quando App:FrontendUrl não foi definido explicitamente.
+var renderUrl = Environment.GetEnvironmentVariable("RENDER_EXTERNAL_URL");
+if (!string.IsNullOrWhiteSpace(renderUrl) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("App__FrontendUrl")))
+    config.AddInMemoryCollection(new Dictionary<string, string?> { ["App:FrontendUrl"] = renderUrl });
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
 
@@ -171,6 +176,26 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/uploads"
 });
 
+// Implantação em serviço único: o build do Angular é copiado para wwwroot e servido pela própria API.
+var spaIndex = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+if (spaIndex.Exists)
+{
+    app.UseDefaultFiles(); // "/" → index.html
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = ctx =>
+        {
+            // Arquivos do Angular têm hash no nome; o index.html não pode ficar em cache.
+            ctx.Context.Response.Headers.CacheControl = ctx.File.Name == "index.html"
+                ? "no-cache"
+                : "public, max-age=31536000, immutable";
+        }
+    });
+}
+
+// Roteamento explícito depois dos arquivos estáticos: sem isso o fallback do SPA seria escolhido
+// antes e os arquivos .js/.css receberiam o index.html.
+app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -185,6 +210,11 @@ if (config.GetValue("OpenApi:Enabled", true))
 app.MapControllers();
 app.MapHub<SelectionHub>(SelectionHub.Path);
 app.MapHealthChecks("/health");
+
+// Rotas do SPA (ex.: /selections/123) caem no index.html; rotas de API desconhecidas continuam 404.
+if (spaIndex.Exists)
+    app.MapFallbackToFile("{*path:regex(^(?!(api|hubs|uploads|openapi|scalar)(/|$)).*$)}", "index.html",
+        new StaticFileOptions { OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache" });
 
 app.Run();
 

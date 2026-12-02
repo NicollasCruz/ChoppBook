@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace ChoppBook.Infrastructure;
 
@@ -29,7 +30,7 @@ public static class DependencyInjection
         if (IsSqlite(configuration))
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
         else
-            services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
+            services.AddDbContext<AppDbContext>(options => options.UseNpgsql(ToNpgsqlConnectionString(connectionString)));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         var dataProtection = services.AddDataProtection().SetApplicationName("ChoppBook");
@@ -64,6 +65,39 @@ public static class DependencyInjection
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Aceita também o formato URL (postgres://usuario:senha@host:porta/banco), usado por provedores
+    /// como o Render, e converte para o formato chave=valor do Npgsql.
+    /// </summary>
+    public static string? ToNpgsqlConnectionString(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            !(value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+              value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase)))
+            return value;
+
+        var uri = new Uri(value);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.IsDefaultPort || uri.Port <= 0 ? 5432 : uri.Port,
+            Database = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/')),
+            Username = Uri.UnescapeDataString(userInfo[0]),
+            Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : null
+        };
+
+        foreach (var pair in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split('=', 2);
+            if (parts.Length == 2 && parts[0].Equals("sslmode", StringComparison.OrdinalIgnoreCase) &&
+                Enum.TryParse<SslMode>(parts[1], ignoreCase: true, out var sslMode))
+                builder.SslMode = sslMode;
+        }
+
+        return builder.ConnectionString;
     }
 
     public static bool IsSqlite(IConfiguration configuration) =>

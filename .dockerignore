@@ -1,0 +1,11 @@
+.git/
+.env
+**/bin/
+**/obj/
+**/uploads/
+**/keys/
+**/*.db
+backend/ChoppBook.Tests/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/

@@ -54,6 +54,7 @@ Frontend (`frontend/src/app`): `core/` (API, auth, guards, interceptor, tema, to
 - **Auth**: access token JWT curto (15 min, claim `sub` = id), refresh token rotativo de 14 dias guardado como hash SHA-256. `MapInboundClaims = false`. SignalR recebe o token por `?access_token=`. Rate limit `auth` nos endpoints de autenticação. Recuperação de senha sem SMTP registra o link no log.
 - **Tempo real**: o hub só emite `selectionChanged { selectionId }` para os clientes autenticados (clube único); os clientes buscam o estado atualizado via REST. Nunca envie dados sensíveis pelo hub.
 - **SQLite** existe apenas para desenvolvimento/testes (`Database:Provider=Sqlite`, esquema via `EnsureCreated`). Migrações são para PostgreSQL.
+- **Hospedagem em serviço único** (Render): o `Dockerfile` da raiz copia o build do Angular para `wwwroot`; a API serve os arquivos e usa `index.html` como fallback das rotas do SPA (exceto `/api`, `/hubs`, `/uploads`, `/openapi`, `/scalar`). `UseRouting()` fica explícito depois de `UseStaticFiles` para o fallback não engolir os assets. Conexões no formato URL (`postgres://...`) são convertidas em `DependencyInjection.ToNpgsqlConnectionString`; sem `App:FrontendUrl`, usa-se `RENDER_EXTERNAL_URL`.
 - **Proxy reverso**: com `ReverseProxy:TrustForwardedHeaders=true` (ligado no Compose) a API usa `X-Forwarded-For` para o rate limit. Não ligue se a API estiver exposta diretamente.
 
 ## Convenções

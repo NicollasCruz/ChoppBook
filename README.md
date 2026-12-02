@@ -36,6 +36,16 @@ docker compose up --build -d
 
 As migrações do banco são aplicadas automaticamente na inicialização da API. Dados persistem nos volumes `db-data` (PostgreSQL) e `api-data` (fotos de perfil e chaves de proteção de dados).
 
+## Publicando no Render
+
+O repositório traz um *Blueprint* (`render.yaml`) que cria um serviço web Docker (API + frontend na mesma imagem, via `Dockerfile` da raiz) e um PostgreSQL gerenciado, ambos no plano gratuito.
+
+1. No [painel do Render](https://dashboard.render.com), clique em **New → Blueprint** e conecte este repositório do GitHub.
+2. Confirme os recursos (`choppbook` e `choppbook-db`) e clique em **Deploy Blueprint**. O `Jwt__Secret` é gerado automaticamente e a conexão com o banco é configurada pelo próprio Blueprint.
+3. Ao terminar, o app fica disponível em `https://<nome-do-serviço>.onrender.com`. **Cadastre-se primeiro**: a primeira conta criada vira administradora.
+
+Observações do plano gratuito: o serviço "dorme" após 15 minutos sem acesso (o primeiro acesso seguinte leva ~1 minuto); o PostgreSQL gratuito expira após 30 dias; o disco é efêmero, então fotos de perfil enviadas se perdem a cada novo deploy. Para uso contínuo, mude os planos no `render.yaml`. Cada `git push` na `main` gera um novo deploy automaticamente.
+
 ## Executando localmente (sem Docker)
 
 Pré-requisitos: .NET SDK 9, Node.js 20+ e (opcionalmente) PostgreSQL 15+.

@@ -1,0 +1,46 @@
+# Blueprint do Render: um serviço web (API + frontend) e um PostgreSQL gerenciado.
+# No painel do Render: New → Blueprint → selecione este repositório.
+services:
+  - type: web
+    name: choppbook
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "8080"
+      - key: ConnectionStrings__Default
+        fromDatabase:
+          name: choppbook-db
+          property: connectionString
+      - key: Jwt__Secret
+        generateValue: true
+      - key: Seed__Enabled
+        value: "false"
+      # O tráfego chega somente pelo proxy do Render, que envia o IP real em X-Forwarded-For.
+      - key: ReverseProxy__TrustForwardedHeaders
+        value: "true"
+      - key: OpenApi__Enabled
+        value: "true"
+      # Opcionais (preencha no painel se quiser):
+      - key: BookCatalog__GoogleBooksApiKey
+        sync: false
+      - key: Smtp__Host
+        sync: false
+      - key: Smtp__Username
+        sync: false
+      - key: Smtp__Password
+        sync: false
+
+databases:
+  - name: choppbook-db
+    databaseName: choppbook
+    user: choppbook
+    plan: free
+    region: virginia
