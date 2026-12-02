@@ -24,9 +24,7 @@ interface NavItem {
       <!-- Menu lateral (desktop) -->
       <aside class="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-cocoa/10 bg-cocoa text-paper lg:flex dark:border-graphite-line dark:bg-[#141416]">
         <a routerLink="/dashboard" class="flex items-center gap-3 px-6 pt-7 pb-8">
-          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-brand text-white shadow-lg shadow-amber-brand/30">
-            <app-icon name="book" [size]="22" />
-          </span>
+          <img src="logo.svg" alt="" width="48" height="48" class="h-12 w-12 shrink-0 drop-shadow-lg" />
           <span>
             <span class="block font-serif text-2xl font-semibold leading-none">ChoppBook</span>
             <span class="text-xs text-paper/60">clube do livro</span>
@@ -63,7 +61,7 @@ interface NavItem {
       <!-- Topo (celular) -->
       <header class="sticky top-0 z-30 flex items-center justify-between border-b border-cocoa/10 bg-paper/85 px-4 py-3 backdrop-blur lg:hidden dark:border-graphite-line dark:bg-graphite/85">
         <a routerLink="/dashboard" class="flex items-center gap-2">
-          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-brand text-white"><app-icon name="book" [size]="18" /></span>
+          <img src="logo.svg" alt="" width="36" height="36" class="h-9 w-9 shrink-0" />
           <span class="font-serif text-xl font-semibold">ChoppBook</span>
         </a>
         <div class="flex items-center gap-1">
@@ -124,12 +122,12 @@ export class ShellComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, IconComponent],
+  imports: [RouterOutlet],
   template: `
     <div class="grid min-h-dvh lg:grid-cols-2">
       <section class="relative hidden overflow-hidden bg-cocoa p-12 text-paper lg:flex lg:flex-col lg:justify-between">
         <div class="flex items-center gap-3">
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-brand text-white"><app-icon name="book" [size]="24" /></span>
+          <img src="logo.svg" alt="" width="56" height="56" class="h-14 w-14 shrink-0 drop-shadow-lg" />
           <span class="font-serif text-3xl font-semibold">ChoppBook</span>
         </div>
         <div class="relative z-10 max-w-md">

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <title>ChoppBook</title>
+  <defs>
+    <linearGradient id="beerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+    <linearGradient id="darkWood" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3E2723" />
+      <stop offset="100%" stop-color="#1E1311" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="200" cy="200" r="185" fill="url(#darkWood)" stroke="#F59E0B" stroke-width="6" />
+  <circle cx="200" cy="200" r="172" fill="none" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="6,4" opacity="0.6" />
+
+  <g transform="translate(0, 10)">
+    <!-- Alça da caneca -->
+    <path d="M 265 155 L 295 155 C 312 155, 322 165, 322 182 L 322 238 C 322 255, 312 265, 295 265 L 265 265" fill="none" stroke="#FBBF24" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M 265 155 L 295 155 C 312 155, 322 165, 322 182 L 322 238 C 322 255, 312 265, 295 265 L 265 265" fill="none" stroke="#D97706" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Corpo da caneca -->
+    <path d="M 135 135 L 265 135 L 265 270 C 265 282, 255 290, 243 290 L 157 290 C 145 290, 135 282, 135 270 Z" fill="url(#beerGrad)" stroke="#FBBF24" stroke-width="4" />
+
+    <line x1="165" y1="155" x2="165" y2="265" stroke="#FEF3C7" stroke-width="5" stroke-linecap="round" opacity="0.35" />
+    <line x1="235" y1="155" x2="235" y2="265" stroke="#92400E" stroke-width="5" stroke-linecap="round" opacity="0.35" />
+
+    <!-- Bolhas -->
+    <circle cx="185" cy="240" r="3.5" fill="#FEF3C7" opacity="0.7" />
+    <circle cx="215" cy="215" r="4.5" fill="#FEF3C7" opacity="0.6" />
+    <circle cx="195" cy="185" r="3" fill="#FEF3C7" opacity="0.8" />
+    <circle cx="220" cy="255" r="2.5" fill="#FEF3C7" opacity="0.5" />
+    <circle cx="180" cy="205" r="2" fill="#FEF3C7" opacity="0.7" />
+
+    <!-- Espuma -->
+    <path d="M 128 138
+             C 122 138, 118 128, 124 120
+             C 120 105, 135 92, 152 98
+             C 162 82, 188 80, 200 92
+             C 212 80, 238 82, 248 98
+             C 265 92, 280 105, 276 120
+             C 282 128, 278 138, 272 138
+             L 272 152
+             C 272 162, 260 162, 260 150
+             L 260 142
+             C 250 148, 235 148, 225 140
+             C 210 148, 190 148, 175 140
+             C 165 148, 150 148, 140 142
+             L 140 165
+             C 140 175, 128 175, 128 163 Z" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2" />
+
+    <!-- Livro aberto -->
+    <g transform="translate(0, 18)">
+      <path d="M 90 250 Q 145 240 200 265 Q 255 240 310 250 L 315 282 Q 255 270 200 292 Q 145 270 85 282 Z" fill="#92400E" stroke="#F59E0B" stroke-width="3" stroke-linejoin="round" />
+      <path d="M 96 244 Q 148 232 200 258 Q 252 232 304 244 L 306 272 Q 252 258 200 282 Q 148 258 94 272 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="2" stroke-linejoin="round" />
+      <line x1="200" y1="258" x2="200" y2="282" stroke="#B45309" stroke-width="2.5" />
+      <path d="M 115 253 Q 150 246 185 262" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+      <path d="M 113 262 Q 150 255 185 270" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+      <path d="M 285 253 Q 250 246 215 262" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+      <path d="M 287 262 Q 250 255 215 270" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+    </g>
+  </g>
+</svg>
