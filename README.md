@@ -52,31 +52,33 @@ Pré-requisitos: .NET SDK 9, Node.js 20+ e (opcionalmente) PostgreSQL 15+.
 
 ### 1. API
 
-Nenhuma credencial fica no repositório: configure-as com `dotnet user-secrets` (ou variáveis de ambiente, no formato `Secao__Chave`).
+Em Development a API roda **sem nenhuma configuração** (F5 no Visual Studio ou `dotnet run`): usa um banco SQLite local (`choppbook-dev.db`, criado automaticamente) e uma chave JWT temporária (os logins expiram ao reiniciar a API).
 
 ```powershell
 cd backend/ChoppBook.Api
+dotnet run --launch-profile http
+```
+
+A API sobe na porta 5080. Ajustes opcionais, sempre fora do repositório, com `dotnet user-secrets` (ou variáveis de ambiente no formato `Secao__Chave`; no Visual Studio: botão direito no projeto → *Gerenciar Segredos do Usuário*):
+
+```powershell
 dotnet user-secrets set "Jwt:Secret" "<pelo-menos-32-caracteres-aleatorios>"
+```
+
+```powershell
 dotnet user-secrets set "Seed:DemoPassword" "<senha-dos-membros-de-demonstracao>"
 ```
 
-**Com PostgreSQL:**
+O primeiro mantém os logins entre reinícios. O segundo cria os dados de demonstração (com o banco vazio).
+
+**Com PostgreSQL** em vez de SQLite:
+
+```powershell
+dotnet user-secrets set "Database:Provider" "Postgres"
+```
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=choppbook;Username=<usuario>;Password=<senha>"
-```
-
-**Sem PostgreSQL (atalho de desenvolvimento com SQLite):** o esquema é criado automaticamente, sem migrações. Use apenas para testar rapidamente.
-
-```powershell
-dotnet user-secrets set "Database:Provider" "Sqlite"
-dotnet user-secrets set "ConnectionStrings:Default" "Data Source=choppbook-dev.db"
-```
-
-Então rode a API (porta 5080; em Development os dados de demonstração são criados com o banco vazio):
-
-```powershell
-dotnet run --launch-profile http
 ```
 
 ### 2. Frontend

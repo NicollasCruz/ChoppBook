@@ -26,6 +26,15 @@ var renderUrl = Environment.GetEnvironmentVariable("RENDER_EXTERNAL_URL");
 if (!string.IsNullOrWhiteSpace(renderUrl) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("App__FrontendUrl")))
     config.AddInMemoryCollection(new Dictionary<string, string?> { ["App:FrontendUrl"] = renderUrl });
 
+// Desenvolvimento: sem Jwt:Secret configurado, gera uma chave temporária (os logins expiram ao reiniciar).
+// Em produção a chave é obrigatória e a API não sobe sem ela.
+var generatedDevJwtSecret = builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(config["Jwt:Secret"]);
+if (generatedDevJwtSecret)
+    config.AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Jwt:Secret"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48))
+    });
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
 
@@ -141,8 +150,17 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 var app = builder.Build();
 
 // ---------------------------------------------------------------- Banco de dados
+if (generatedDevJwtSecret)
+    app.Logger.LogWarning("Jwt:Secret não configurado: usando uma chave temporária de desenvolvimento.");
+
 if (config.GetValue("Database:MigrateOnStartup", true))
 {
+    if (string.IsNullOrWhiteSpace(config.GetConnectionString("Default")))
+        throw new InvalidOperationException(
+            "ConnectionStrings:Default não está configurada. Defina a variável de ambiente ConnectionStrings__Default " +
+            "(ou use 'dotnet user-secrets set \"ConnectionStrings:Default\" \"...\"'). No Render, use o Blueprint (render.yaml), " +
+            "que conecta o banco automaticamente.");
+
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (ChoppBook.Infrastructure.DependencyInjection.IsSqlite(config))
