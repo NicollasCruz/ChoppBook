@@ -58,8 +58,35 @@ public sealed class SettingsController(ClubSettingsService settings) : Controlle
 [ApiController]
 [Route("api/books")]
 [Authorize]
-public sealed class BooksController(BookService books) : ControllerBase
+public sealed class BooksController(BookService books, BookReviewService reviews) : ControllerBase
 {
+    /// <summary>Ranking dos livros lidos pelo clube, pela nota geral das avaliações.</summary>
+    [HttpGet("ranking")]
+    public Task<IReadOnlyList<BookRankingEntryDto>> Ranking(CancellationToken ct) =>
+        reviews.GetRankingAsync(User.GetUserId(), ct);
+
+    [HttpGet("{id:guid}/reviews")]
+    public Task<BookReviewsDto> Reviews(Guid id, CancellationToken ct) =>
+        reviews.GetReviewsAsync(User.GetUserId(), id, ct);
+
+    [HttpPut("{id:guid}/reviews/me")]
+    public Task<BookReviewDto> Review(Guid id, SubmitReviewRequest request, CancellationToken ct) =>
+        reviews.UpsertMineAsync(User.GetUserId(), id, request, ct);
+
+    [HttpDelete("{id:guid}/reviews/me")]
+    public async Task<IActionResult> DeleteMyReview(Guid id, CancellationToken ct)
+    {
+        await reviews.DeleteMineAsync(User.GetUserId(), id, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/reviews/{reviewId:guid}")]
+    public async Task<IActionResult> DeleteReview(Guid id, Guid reviewId, CancellationToken ct)
+    {
+        await reviews.DeleteAsync(User.GetUserId(), id, reviewId, ct);
+        return NoContent();
+    }
+
     [HttpGet]
     public Task<PagedResult<BookDto>> List([FromQuery] string? query, [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20, CancellationToken ct = default) => books.ListAsync(query, page, pageSize, ct);

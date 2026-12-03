@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BookNomination> BookNominations => Set<BookNomination>();
     public DbSet<Vote> Votes => Set<Vote>();
     public DbSet<SelectionResult> SelectionResults => Set<SelectionResult>();
+    public DbSet<BookReview> BookReviews => Set<BookReview>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<ClubSettings> ClubSettings => Set<ClubSettings>();
 
@@ -35,7 +36,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         Type[] domainEntities =
         [
             typeof(Book), typeof(BookSelection), typeof(SelectionParticipant), typeof(BookNomination),
-            typeof(Vote), typeof(SelectionResult), typeof(RefreshToken)
+            typeof(Vote), typeof(SelectionResult), typeof(BookReview), typeof(RefreshToken)
         ];
         foreach (var type in domainEntities)
             builder.Entity(type).Property(nameof(Book.Id)).ValueGeneratedNever();

@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<NominationService>();
         services.AddScoped<VotingService>();
         services.AddScoped<ResultService>();
+        services.AddScoped<BookReviewService>();
         services.AddScoped<ClubOverviewService>();
         return services;
     }

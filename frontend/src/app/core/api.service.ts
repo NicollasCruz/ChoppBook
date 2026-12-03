@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   Book,
+  BookRankingEntry,
+  BookReview,
+  BookReviews,
   BookSearchResult,
   BookshelfEntry,
   ClubSettings,
@@ -62,6 +65,23 @@ export class ApiService {
   }
   book(id: string): Observable<Book> {
     return this.http.get<Book>(`/api/books/${id}`);
+  }
+
+  // Avaliações e ranking dos livros lidos
+  bookRanking(): Observable<BookRankingEntry[]> {
+    return this.http.get<BookRankingEntry[]>('/api/books/ranking');
+  }
+  bookReviews(id: string): Observable<BookReviews> {
+    return this.http.get<BookReviews>(`/api/books/${id}/reviews`);
+  }
+  submitReview(id: string, body: { rating: number; comment: string | null }): Observable<BookReview> {
+    return this.http.put<BookReview>(`/api/books/${id}/reviews/me`, body);
+  }
+  deleteMyReview(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/books/${id}/reviews/me`);
+  }
+  deleteReview(id: string, reviewId: string): Observable<void> {
+    return this.http.delete<void>(`/api/books/${id}/reviews/${reviewId}`);
   }
 
   // Seleções

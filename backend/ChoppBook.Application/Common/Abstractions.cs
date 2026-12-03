@@ -14,6 +14,7 @@ public interface IAppDbContext
     DbSet<BookNomination> BookNominations { get; }
     DbSet<Vote> Votes { get; }
     DbSet<SelectionResult> SelectionResults { get; }
+    DbSet<BookReview> BookReviews { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<ClubSettings> ClubSettings { get; }
 

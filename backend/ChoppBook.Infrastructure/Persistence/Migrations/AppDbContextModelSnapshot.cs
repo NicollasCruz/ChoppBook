@@ -114,6 +114,43 @@ namespace ChoppBook.Infrastructure.Persistence.Migrations
                     b.ToTable("BookNominations");
                 });
 
+            modelBuilder.Entity("ChoppBook.Domain.Entities.BookReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BookId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("BookReviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_BookReviews_Rating", "\"Rating\" BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("ChoppBook.Domain.Entities.BookSelection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -621,6 +658,25 @@ namespace ChoppBook.Infrastructure.Persistence.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("Selection");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ChoppBook.Domain.Entities.BookReview", b =>
+                {
+                    b.HasOne("ChoppBook.Domain.Entities.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChoppBook.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Book");
 
                     b.Navigation("User");
                 });

@@ -13,6 +13,7 @@ public class ClubOverviewService(
     UserService userService,
     ClubSettingsService settingsService,
     SelectionService selectionService,
+    BookReviewService reviewService,
     TimeProvider clock)
 {
     public async Task<IReadOnlyList<BookshelfEntryDto>> GetBookshelfAsync(int? year, string? author, string? title,
@@ -40,7 +41,8 @@ public class ClubOverviewService(
             .ThenByDescending(s => s.FinishedAt)
             .ToListAsync(ct);
 
-        return selections.Select(ToShelfEntry).ToList();
+        var ratings = await reviewService.GetStatsAsync(selections.Select(s => s.WinnerBookId!.Value).Distinct().ToList(), ct);
+        return selections.Select(s => ToShelfEntry(s, ratings)).ToList();
     }
 
     public async Task<DashboardDto> GetDashboardAsync(Guid userId, CancellationToken ct)
@@ -91,6 +93,7 @@ public class ClubOverviewService(
             .ToListAsync(ct);
 
         var winners = finished.Select(s => s.WinnerBook!).ToList();
+        var ratings = await reviewService.GetStatsAsync(winners.Select(b => b.Id).Distinct().ToList(), ct);
         var totalPages = winners.Sum(b => b.PageCount);
 
         var totalNominations = await db.BookNominations.AsNoTracking()
@@ -143,10 +146,11 @@ public class ClubOverviewService(
             topNominators,
             topAuthors,
             participation,
-            finished.Select(ToShelfEntry).ToList());
+            finished.Select(s => ToShelfEntry(s, ratings)).ToList());
     }
 
-    private static BookshelfEntryDto ToShelfEntry(BookSelection s)
+    private static BookshelfEntryDto ToShelfEntry(BookSelection s,
+        IReadOnlyDictionary<Guid, BookReviewService.RatingStats> ratings)
     {
         var winner = s.WinnerBook!;
         var result = s.Results.FirstOrDefault(r => r.BookId == winner.Id);
@@ -158,6 +162,7 @@ public class ClubOverviewService(
             .ToList();
 
         return new BookshelfEntryDto(s.Id, s.Title, s.ReferenceMonth, s.ReferenceYear, winner.ToDto(),
-            result?.TotalPoints ?? 0, nominators, s.FinishedAt ?? s.CreatedAt);
+            result?.TotalPoints ?? 0, nominators, s.FinishedAt ?? s.CreatedAt,
+            ratings.TryGetValue(winner.Id, out var r) ? Math.Round(r.Average, 1) : null, r?.Count ?? 0);
     }
 }

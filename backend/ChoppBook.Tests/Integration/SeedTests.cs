@@ -46,6 +46,12 @@ public class SeedTests : ApiTestBase
         Assert.Equal(3, stats.TotalSelectedBooks);
         Assert.Equal(6, stats.Participation.Count);
 
+        // Todos os livros lidos têm avaliações e posições distintas no ranking.
+        var ranking = (await client.GetFromJsonAsync<List<BookRankingEntryDto>>("/api/books/ranking", Json))!;
+        Assert.Equal(3, ranking.Count);
+        Assert.Equal([1, 2, 3], ranking.Select(r => r.Position));
+        Assert.All(dashboard.RecentReads, r => Assert.True(r.ReviewCount > 0));
+
         var finished = dashboard.RecentReads[0].SelectionId;
         var results = (await client.GetFromJsonAsync<SelectionResultsDto>($"/api/selections/{finished}/results", Json))!;
         Assert.Equal(results.BallotsCount * 6, results.TotalPoints);

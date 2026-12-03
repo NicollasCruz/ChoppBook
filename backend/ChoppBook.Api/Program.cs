@@ -164,7 +164,7 @@ if (config.GetValue("Database:MigrateOnStartup", true))
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (ChoppBook.Infrastructure.DependencyInjection.IsSqlite(config))
-        await db.Database.EnsureCreatedAsync();
+        await SqliteSchemaUpdater.EnsureSchemaAsync(db);
     else
         await db.Database.MigrateAsync();
 

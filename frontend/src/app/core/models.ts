@@ -228,6 +228,55 @@ export interface BookshelfEntry {
   totalPoints: number;
   nominators: UserSummary[];
   finishedAt: string;
+  averageRating: number | null;
+  reviewCount: number;
+}
+
+// ---------------------------------------------------------------- Avaliações
+
+export interface RatingSummary {
+  average: number | null;
+  count: number;
+  /** Quantidade de avaliações com 1, 2, 3, 4 e 5 estrelas (nesta ordem). */
+  distribution: number[];
+}
+
+export interface BookReview {
+  id: string;
+  user: UserSummary;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+  canDelete: boolean;
+}
+
+export interface BookReading {
+  selectionId: string;
+  selectionTitle: string;
+  referenceMonth: number;
+  referenceYear: number;
+}
+
+export interface BookReviews {
+  book: Book;
+  readings: BookReading[];
+  summary: RatingSummary;
+  rankingPosition: number | null;
+  rankedBooks: number;
+  canReview: boolean;
+  myReview: BookReview | null;
+  reviews: BookReview[];
+}
+
+export interface BookRankingEntry {
+  position: number | null;
+  book: Book;
+  averageRating: number | null;
+  reviewCount: number;
+  myRating: number | null;
+  lastReadMonth: number;
+  lastReadYear: number;
 }
 
 export interface PendingAction {

@@ -138,7 +138,10 @@ import { AvatarComponent, BookCoverComponent, PageHeaderComponent, SkeletonCompo
         </section>
       </div>
       <p class="muted mt-6 text-center text-xs">Resultado definitivo: votos e apuração não podem mais ser alterados.</p>
-      <div class="mt-4 text-center"><a routerLink="/bookshelf" class="btn-secondary"><app-icon name="library" [size]="18" /> Ver a estante do clube</a></div>
+      <div class="mt-4 flex flex-wrap justify-center gap-2">
+        <a [routerLink]="['/books', r.winner.book.id]" class="btn-primary"><app-icon name="star" [size]="18" /> Avaliar o livro escolhido</a>
+        <a routerLink="/bookshelf" class="btn-secondary"><app-icon name="library" [size]="18" /> Ver a estante do clube</a>
+      </div>
     } @else {
       <app-skeleton variant="page" />
     }

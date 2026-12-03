@@ -33,6 +33,7 @@ export const routes: Routes = [
       { path: 'selections/:id/vote', title: 'Votar · ChoppBook', loadComponent: () => import('./pages/selections/vote.page').then((m) => m.VotePage) },
       { path: 'selections/:id/results', title: 'Resultado · ChoppBook', loadComponent: () => import('./pages/selections/results.page').then((m) => m.ResultsPage) },
       { path: 'bookshelf', title: 'Nossa estante · ChoppBook', loadComponent: () => import('./pages/bookshelf/bookshelf.page').then((m) => m.BookshelfPage) },
+      { path: 'books/:id', title: 'Livro · ChoppBook', loadComponent: () => import('./pages/books/book.page').then((m) => m.BookPage) },
       { path: 'statistics', title: 'Estatísticas · ChoppBook', loadComponent: () => import('./pages/statistics/statistics.page').then((m) => m.StatisticsPage) },
       { path: 'members', title: 'Membros · ChoppBook', loadComponent: () => import('./pages/members/members.page').then((m) => m.MembersPage) },
       { path: 'profile', title: 'Meu perfil · ChoppBook', loadComponent: () => import('./pages/profile/profile.page').then((m) => m.ProfilePage) },

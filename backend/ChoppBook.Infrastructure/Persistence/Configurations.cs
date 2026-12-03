@@ -162,3 +162,19 @@ internal sealed class SelectionResultConfiguration : IEntityTypeConfiguration<Se
             "\"TotalPoints\" = \"FirstPlaceVotes\" * 3 + \"SecondPlaceVotes\" * 2 + \"ThirdPlaceVotes\""));
     }
 }
+
+internal sealed class BookReviewConfiguration : IEntityTypeConfiguration<BookReview>
+{
+    public void Configure(EntityTypeBuilder<BookReview> b)
+    {
+        b.HasKey(r => r.Id);
+        b.Property(r => r.Comment).HasMaxLength(BookReview.MaxCommentLength);
+        b.HasOne(r => r.Book).WithMany().HasForeignKey(r => r.BookId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+
+        // Uma avaliação por membro e livro (reenviar atualiza a existente).
+        b.HasIndex(r => new { r.BookId, r.UserId }).IsUnique();
+
+        b.ToTable(t => t.HasCheckConstraint("CK_BookReviews_Rating", "\"Rating\" BETWEEN 1 AND 5"));
+    }
+}

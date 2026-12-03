@@ -16,6 +16,14 @@ Aplicativo web do clube do livro: organiza a escolha da leitura do mês com indi
 
 Uma seleção ativa pode ser **cancelada** pelo criador (ou por um administrador) a qualquer momento.
 
+## Avaliações e ranking dos livros lidos
+
+Depois que um livro vence uma seleção, qualquer membro pode **avaliá-lo** de 1 a 5 estrelas, com comentário opcional. Cada membro tem uma avaliação por livro, que pode ser alterada ou removida a qualquer momento.
+
+- **Nota geral:** média das avaliações, exibida com uma casa decimal, junto com a distribuição das notas.
+- **Ranking** (*Nossa estante → Ranking*): ordena os livros lidos pela nota geral. Em caso de empate, fica à frente o livro com mais avaliações. Com nota e quantidade iguais, os livros dividem a posição. Livros ainda sem avaliação aparecem no fim, sem posição.
+- Administradores podem remover qualquer avaliação (moderação de comentários).
+
 ## Executando com Docker Compose (recomendado)
 
 Pré-requisitos: Docker com Compose v2.
@@ -52,7 +60,7 @@ Pré-requisitos: .NET SDK 9, Node.js 20+ e (opcionalmente) PostgreSQL 15+.
 
 ### 1. API
 
-Em Development a API roda **sem nenhuma configuração** (F5 no Visual Studio ou `dotnet run`): usa um banco SQLite local (`choppbook-dev.db`, criado automaticamente) e uma chave JWT temporária (os logins expiram ao reiniciar a API).
+Em Development a API roda **sem nenhuma configuração** (F5 no Visual Studio ou `dotnet run`): usa um banco SQLite local (`choppbook-dev.db`, criado automaticamente) e uma chave JWT temporária (os logins expiram ao reiniciar a API). Tabelas novas (de funcionalidades adicionadas depois) são criadas automaticamente nesse banco, sem apagar os dados.
 
 ```powershell
 cd backend/ChoppBook.Api
@@ -93,7 +101,7 @@ Acesse <http://localhost:4200>. O servidor de desenvolvimento encaminha `/api`, 
 
 ## Contas de demonstração
 
-Com o seed habilitado e o banco vazio, são criados 6 membros, 20 livros, 3 seleções finalizadas (setembro a novembro de 2026) e a seleção de dezembro em andamento (Bruno, Carla e Diego já indicaram). Todos usam a senha definida em `Seed:DemoPassword` / `SEED_DEMO_PASSWORD`.
+Com o seed habilitado e o banco vazio, são criados 6 membros, 20 livros, 3 seleções finalizadas (setembro a novembro de 2026) com avaliações dos livros lidos e a seleção de dezembro em andamento (Bruno, Carla e Diego já indicaram). Todos usam a senha definida em `Seed:DemoPassword` / `SEED_DEMO_PASSWORD`.
 
 | Membro       | E-mail                 | Perfil                          |
 | ------------ | ---------------------- | ------------------------------- |
@@ -133,6 +141,7 @@ Documentação interativa em `/scalar` (OpenAPI em `/openapi/v1.json`). Principa
 | Usuários   | `GET /api/users`, `GET/PUT /api/users/me`, `POST /api/users/me/avatar`, `PUT /api/users/me/password`, `PUT /api/users/{id}` (admin) |
 | Clube      | `GET /api/settings`, `PUT /api/settings` (admin), `GET /api/dashboard`, `GET /api/bookshelf`, `GET /api/statistics` |
 | Livros     | `GET /api/books`, `GET /api/books/search?q=`, `GET /api/books/{id}` |
+| Avaliações | `GET /api/books/ranking`, `GET /api/books/{id}/reviews`, `PUT/DELETE /api/books/{id}/reviews/me`, `DELETE /api/books/{id}/reviews/{reviewId}` (autor ou admin) |
 | Seleções   | `GET /api/selections`, `GET /api/selections/active`, `GET/POST /api/selections`, `POST /api/selections/{id}/start-voting`, `reopen-nominations`, `finish`, `cancel` |
 | Indicações | `GET /api/selections/{id}/nominations`, `GET/PUT /api/selections/{id}/nominations/me` |
 | Votação    | `GET /api/selections/{id}/voting-options`, `GET/PUT /api/selections/{id}/votes/me` |

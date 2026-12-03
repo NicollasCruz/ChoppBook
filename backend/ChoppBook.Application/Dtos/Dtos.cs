@@ -220,7 +220,9 @@ public sealed record BookshelfEntryDto(
     BookDto Book,
     int TotalPoints,
     IReadOnlyList<UserSummaryDto> Nominators,
-    DateTime FinishedAt);
+    DateTime FinishedAt,
+    double? AverageRating,
+    int ReviewCount);
 
 public sealed record PendingActionDto(string Type, string Message, Guid SelectionId, string Route);
 
@@ -254,3 +256,43 @@ public sealed record StatisticsDto(
     IReadOnlyList<NamedCountDto> TopAuthors,
     IReadOnlyList<MemberParticipationDto> Participation,
     IReadOnlyList<BookshelfEntryDto> PagesByBook);
+
+// ---------------------------------------------------------------- Avaliações e ranking dos livros lidos
+
+public sealed record SubmitReviewRequest(
+    [Range(1, 5)] int Rating,
+    [StringLength(2000)] string? Comment);
+
+/// <summary>Nota geral: média das avaliações (1 casa decimal) e distribuição de 1 a 5 estrelas.</summary>
+public sealed record RatingSummaryDto(double? Average, int Count, IReadOnlyList<int> Distribution);
+
+public sealed record BookReviewDto(
+    Guid Id,
+    UserSummaryDto User,
+    int Rating,
+    string? Comment,
+    DateTime CreatedAt,
+    DateTime UpdatedAt,
+    bool CanDelete);
+
+/// <summary>Seleção em que o livro foi o vencedor (lido pelo clube).</summary>
+public sealed record BookReadingDto(Guid SelectionId, string SelectionTitle, int ReferenceMonth, int ReferenceYear);
+
+public sealed record BookReviewsDto(
+    BookDto Book,
+    IReadOnlyList<BookReadingDto> Readings,
+    RatingSummaryDto Summary,
+    int? RankingPosition,
+    int RankedBooks,
+    bool CanReview,
+    BookReviewDto? MyReview,
+    IReadOnlyList<BookReviewDto> Reviews);
+
+public sealed record BookRankingEntryDto(
+    int? Position,
+    BookDto Book,
+    double? AverageRating,
+    int ReviewCount,
+    int? MyRating,
+    int LastReadMonth,
+    int LastReadYear);

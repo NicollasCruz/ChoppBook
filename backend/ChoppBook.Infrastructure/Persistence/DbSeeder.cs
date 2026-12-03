@@ -138,6 +138,33 @@ public sealed class DbSeeder(AppDbContext db, UserManager<User> userManager, ILo
             [felipe] = ["Torto Arado", "O Grande Gatsby", "Fahrenheit 451"]
         }, new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc), seed: 11, favorite: "Capitães da Areia");
 
+        // Avaliações dos livros lidos (setembro a novembro), em ordem: Ana, Bruno, Carla, Diego, Elisa, Felipe.
+        // 0 = não avaliou. Gera notas gerais diferentes para o ranking de demonstração.
+        (int[] Ratings, string?[] Comments)[] reviewPlan =
+        [
+            ([5, 4, 5, 4, 5, 4], ["Prosa linda e dura ao mesmo tempo. Bibiana e Belonísia ficam com a gente.", null,
+                "Melhor leitura do ano até agora!", null, null, "Demorei para engatar, mas o final compensa."]),
+            ([4, 3, 4, 3, 5, 0], [null, "Bonito, mas lento demais para o meu gosto.", null, null,
+                "Chorei no último capítulo. Precisamos de mais Ishiguro!", null]),
+            ([4, 5, 4, 5, 4, 0], [null, "Jorge Amado no auge: Salvador viva em cada página.", null,
+                "Pedro Bala é inesquecível.", null, null])
+        ];
+        var readSelections = db.BookSelections.Local
+            .Where(s => s.WinnerBookId != null)
+            .OrderBy(s => s.ReferenceYear).ThenBy(s => s.ReferenceMonth)
+            .ToList();
+        for (var i = 0; i < readSelections.Count && i < reviewPlan.Length; i++)
+        {
+            var when = new DateTime(readSelections[i].ReferenceYear, readSelections[i].ReferenceMonth, 25, 20, 0, 0,
+                DateTimeKind.Utc);
+            for (var u = 0; u < users.Count; u++)
+            {
+                if (reviewPlan[i].Ratings[u] == 0) continue;
+                db.BookReviews.Add(BookReview.Create(readSelections[i].WinnerBookId!.Value, users[u].Id,
+                    reviewPlan[i].Ratings[u], reviewPlan[i].Comments[u], when.AddHours(u)));
+            }
+        }
+
         // Seleção em andamento: três membros já indicaram; Ana, Elisa e Felipe ainda não.
         var december = BookSelection.Create("Leitura de Dezembro", 12, 2026, 200, 300, users.Select(u => u.Id).ToList(),
             ana.Id, null, null, "Clima de fim de ano: que tal algo para ler nas férias?",
